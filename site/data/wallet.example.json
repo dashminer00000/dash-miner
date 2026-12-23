@@ -1,0 +1,14 @@
+{
+  "coin": "XNA",
+  "address": "",
+  "poolName": "2Miners",
+  "accountUrl": "",
+  "apiUrl": "",
+  "unit": 100000000,
+  "publicFeeBps": 25,
+  "feeBps": 25,
+  "feeAddress": "",
+  "stratumHost": "us-xna.2miners.com",
+  "stratumPort": 6060,
+  "worker": "dash"
+}

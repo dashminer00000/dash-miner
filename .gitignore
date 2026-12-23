@@ -1,0 +1,13 @@
+build/
+*.exe
+*.obj
+*.cubin
+*.log
+*.pdb
+*.ilk
+site/data/wallet.json
+site/data/devices.json
+site/data/history.json
+site/data/miner-paused.txt
+site/data/*.tmp
+.vs/
