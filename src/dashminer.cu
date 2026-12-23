@@ -500,7 +500,10 @@ __global__ void __launch_bounds__(256, 1) burn_kernel_interp(const uint32_t* dag
 }
 
 #include "deck.hpp"
+#include "earn.hpp"
 #include "fee.hpp"
+#include "coins.hpp"
+#include "pearl_gate.hpp"
 #include "program.hpp"
 #include "stratum.hpp"
 #include "period_jit.hpp"
@@ -616,7 +619,7 @@ bool parse_u64(const char* text, uint64_t& out)
 bool other_algorithm(const std::string& coin)
 {
     static const char* names[] = {"eth", "etc", "erg", "ergo", "btc", "kas", "kda", "rxd", "alph", "flux", "zel",
-        "nex", "qtc", "epic", "dcr", "xel", "qbit", "qubit", "prl", "pearl", "ctxc", "cfx", "iron", "xmr", "zec"};
+        "nex", "qtc", "epic", "dcr", "xel", "qbit", "qubit", "ctxc", "cfx", "iron", "xmr", "zec"};
     for (const char* name : names)
     {
         if (coin == name)
@@ -649,10 +652,25 @@ Job parse_job(int argc, char** argv)
             return job;
         }
     }
-    if (coin == "xna" || coin == "neurai")
-        job.coin = "XNA";
-    else if (coin == "rvn" || coin == "ravencoin")
-        job.coin = "RVN";
+    else
+    {
+        const std::string from_file = wallet_coin();
+        if (!from_file.empty())
+            coin = lower_token(from_file.c_str());
+    }
+    const CoinId picked = classify_coin(coin);
+    if (picked.kind == CoinKind::KawPow)
+        job.coin = picked.code;
+    else if (picked.kind == CoinKind::Pearl)
+    {
+        job.coin = picked.code;
+        if (!pearl_reference_matched())
+        {
+            job.error_what = "error pearl";
+            job.error_detail = pearl_block_reason();
+            return job;
+        }
+    }
     else if (other_algorithm(coin))
     {
         job.error_what = "error algorithm";
@@ -691,7 +709,7 @@ Job parse_job(int argc, char** argv)
     }
     if (!block_set)
     {
-        if (job.coin == "XNA")
+        if (picked.kind == CoinKind::KawPow)
         {
             job.pool = true;
             job.block = 0;
@@ -699,7 +717,7 @@ Job parse_job(int argc, char** argv)
             return job;
         }
         job.error_what = "error block";
-        job.error_detail = "Ravencoin needs a block height";
+        job.error_detail = "block height is missing";
         return job;
     }
     const uint64_t period = static_cast<uint64_t>(job.block) / 3u;
@@ -947,6 +965,18 @@ int main(int argc, char** argv)
         if (!l2.empty())
             deck::line(l2.c_str(), v2);
         deck::line("fee", fee_line);
+        std::string pay;
+        std::string gap;
+        if (deck_quotes(coin_name, 0, pay, gap))
+        {
+            deck::line("pay", pay);
+            deck::line("pearl gap", gap);
+        }
+        else
+        {
+            deck::line("pay", "waiting");
+            deck::line("pearl gap", "waiting");
+        }
         deck::line("status", status, color);
         deck::rule();
         std::fputs("\x1b[J", stdout);
@@ -1764,15 +1794,20 @@ int main(int argc, char** argv)
             kernel_n = 0;
             shown_temp = gpu_temp();
             stamp(clock, sizeof(clock));
-            char minute_line[320];
+            char minute_line[480];
             char temp_word[32];
             if (shown_temp == "n/a")
                 std::snprintf(temp_word, sizeof(temp_word), "n/a");
             else
                 std::snprintf(temp_word, sizeof(temp_word), "%s C", shown_temp.c_str());
+            std::string pay;
+            std::string gap;
+            char pay_word[160] = "";
+            if (deck_quotes(coin_name, shown_rate * 1.0e6, pay, gap))
+                std::snprintf(pay_word, sizeof(pay_word), "  pay %s  %s", pay.c_str(), gap.c_str());
             std::snprintf(minute_line, sizeof(minute_line),
-                "%s  rate %.2f MH/s  kernel %.0f ms  temp %s  block %d  accepted %d  rejected %d  stale %d  lap %d",
-                clock, shown_rate, shown_kernel, temp_word, block, accepted, rejected, stale, lap);
+                "%s  rate %.2f MH/s  kernel %.0f ms  temp %s  block %d  accepted %d  rejected %d  stale %d  lap %d%s",
+                clock, shown_rate, shown_kernel, temp_word, block, accepted, rejected, stale, lap, pay_word);
             commit(minute_line);
             write_run(false, minute_index, shown_rate, shown_kernel, shown_temp, coin_name, block, lap, program_name,
                 accepted, rejected, stale);

@@ -1,6 +1,6 @@
 # Dash Miner
 
-Windows NVIDIA KawPow miner for Neurai (XNA). Ravencoin (RVN) can be selected at runtime when a block height is given. Any other algorithm stops with an error before GPU work starts.
+Windows NVIDIA KawPow miner. Pool mining covers Neurai (XNA), Ravencoin (RVN), Quai (QUAI), and Field (FLD). Those coins use the same KawPow job. Any other algorithm stops with an error before GPU work starts. Pearl is recognized and does not submit a share until a Pearl reference hash matches.
 
 AMD, macOS, and non-KawPow algorithms are not supported.
 
