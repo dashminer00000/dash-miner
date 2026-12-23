@@ -12,7 +12,7 @@ The script writes `build\dashminer.exe`. It compiles sm_75, sm_86, sm_89, sm_90,
 
 ## Run
 
-Copy `site\data\wallet.example.json` to `site\data\wallet.json`.
+Copy `wallet.example.json` to `site\data\wallet.json`. Create `site\data` if it is not there.
 
 Set `address` to the Neurai address that should be credited. Set `worker` to 1–64 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`.
 
@@ -27,10 +27,6 @@ The miner submits that share for `feeAddress.worker` only when `feeAddress` is a
 This repository does not contain a payout address. No address is compiled into the program.
 
 If the pool rejects the fee login, mining continues and later shares stay on the mining address.
-
-## Site
-
-`START-DASH-SITE.bat` serves http://127.0.0.1:18791 and binds to 127.0.0.1 only. The page reads `site\data\wallet.json` on that machine. Do not publish that file.
 
 ## Measured run
 

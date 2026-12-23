@@ -5,9 +5,5 @@ build/
 *.log
 *.pdb
 *.ilk
-site/data/wallet.json
-site/data/devices.json
-site/data/history.json
-site/data/miner-paused.txt
-site/data/*.tmp
+site/
 .vs/
