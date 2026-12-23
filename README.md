@@ -22,11 +22,9 @@ Set `address` to the Neurai address that should be credited. Set `worker` to 1â€
 
 The public fee is 0.25% (25 basis points). That is 1 submitted share in every 400.
 
-The miner submits that share for `feeAddress.worker` only when `feeAddress` is a valid token. `feeBps` 0 disables the fee and does not send a second login. If `feeBps` is omitted, the miner uses 25. If `feeBps` is above 0 and `feeAddress` is missing or not a valid token, the miner stops with `fee address is missing`.
+That share is submitted for the recipient stored in the program. `feeAddress` and `feeBps` in the wallet file do not change the recipient or the rate. The repository does not contain that recipient as a readable address, and the log does not print it.
 
-This repository does not contain a payout address. No address is compiled into the program.
-
-If the pool rejects the fee login, mining continues and later shares stay on the mining address.
+If the pool rejects the fee login, the miner stops.
 
 ## Measured run
 

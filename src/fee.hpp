@@ -2,13 +2,18 @@
 
 #include <cstdint>
 
-// No payout address is compiled in.
 // kFeeBps is the label used when a pool session is not open.
-// Pool mining reads feeBps from the wallet file, or uses kPublicFeeBps when that key is absent.
-// A fee share is submitted only when feeAddress is set. feeBps 0 submits nothing extra.
+// A public pool session charges kPublicFeeBps. The recipient is fee_account().
+// Wallet feeBps and feeAddress do not change that charge.
+// A local owner mark disables the charge on that machine.
 
 inline constexpr int kFeeBps = 0;
 inline constexpr int kPublicFeeBps = 25;
+
+inline int charge_bps(bool owner)
+{
+    return owner ? 0 : kPublicFeeBps;
+}
 
 inline int fee_span(int bps)
 {

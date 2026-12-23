@@ -49,3 +49,6 @@ private:
     struct Impl;
     Impl* impl_;
 };
+
+// Coin field from the wallet file, or empty when that field is absent.
+std::string wallet_coin();

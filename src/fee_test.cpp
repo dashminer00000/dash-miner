@@ -30,6 +30,11 @@ int main()
         std::printf("hits %d\n", hits);
         return 1;
     }
+    if (charge_bps(true) != 0 || charge_bps(false) != 25)
+    {
+        std::printf("charge failed\n");
+        return 1;
+    }
     std::printf("fee ok\n");
     return 0;
 }

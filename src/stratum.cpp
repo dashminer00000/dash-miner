@@ -6,6 +6,7 @@
 
 #include "stratum.hpp"
 #include "fee.hpp"
+#include "fee_account.hpp"
 
 #include <ethash/ethash.h>
 
@@ -337,6 +338,22 @@ std::string wallet_path()
     return path;
 }
 
+// Local mark beside the wallet file. It is not part of a public copy.
+bool owner_mark()
+{
+    std::string path = wallet_path();
+    const size_t slash = path.find_last_of("\\/");
+    if (slash == std::string::npos)
+        return false;
+    path.resize(slash);
+    path += "\\owner.ok";
+    FILE* file = std::fopen(path.c_str(), "rb");
+    if (!file)
+        return false;
+    std::fclose(file);
+    return true;
+}
+
 bool load_wallet(std::string& host, int& port, std::string& worker, std::string& user, std::string& fee_user,
                  int& fee_bps, std::string& error)
 {
@@ -372,11 +389,8 @@ bool load_wallet(std::string& host, int& port, std::string& worker, std::string&
     host = json_string(text, "stratumHost");
     worker = json_string(text, "worker");
     const std::string address = json_string(text, "address");
-    const std::string fee_address = json_string(text, "feeAddress");
     long long port_value = 0;
     const bool have_port = json_number(text, "stratumPort", port_value);
-    long long fee_value = 0;
-    const bool have_fee = json_number(text, "feeBps", fee_value);
     text.assign(text.size(), '\0');
     text.clear();
     if (!hostname_ok(host))
@@ -399,23 +413,26 @@ bool load_wallet(std::string& host, int& port, std::string& worker, std::string&
         error = "wallet address is missing";
         return false;
     }
-    if (have_fee && (fee_value < 0 || fee_value > 10000))
-    {
-        error = "fee setting is not usable";
-        return false;
-    }
-    const int bps = have_fee ? (int)fee_value : kPublicFeeBps;
-    if (bps > 0 && !token_ok(fee_address, 20, 128))
+    const bool owner = owner_mark();
+    std::string account = fee_account();
+    const bool account_ok = token_ok(account, 20, 128);
+    if (!account_ok)
+        account.assign(account.size(), '\0');
+    if (!account_ok)
     {
         error = "fee address is missing";
         return false;
     }
     port = (int)port_value;
     user = address + "." + worker;
-    if (bps == 0)
+    if (owner)
+    {
+        account.assign(account.size(), '\0');
         return true;
-    fee_user = fee_address + "." + worker;
-    fee_bps = bps;
+    }
+    fee_user = account + "." + worker;
+    account.assign(account.size(), '\0');
+    fee_bps = charge_bps(false);
     return true;
 }
 
@@ -445,6 +462,40 @@ bool contains_ci(const std::string& text, const char* word)
 }
 
 } // namespace
+
+std::string wallet_coin()
+{
+    const std::string path = wallet_path();
+    if (path.empty())
+        return {};
+    FILE* file = std::fopen(path.c_str(), "rb");
+    if (!file)
+        return {};
+    std::string text;
+    char buf[1024];
+    while (text.size() < 65536)
+    {
+        const size_t got = std::fread(buf, 1, sizeof(buf), file);
+        if (got == 0)
+            break;
+        text.append(buf, buf + got);
+    }
+    std::fclose(file);
+    std::string coin = json_string(text, "coin");
+    text.assign(text.size(), '\0');
+    text.clear();
+    std::string out;
+    for (char c : coin)
+    {
+        if (c >= 'a' && c <= 'z')
+            c = (char)(c - 'a' + 'A');
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+            out.push_back(c);
+        if (out.size() >= 8)
+            break;
+    }
+    return out;
+}
 
 struct PoolSession::Impl {
     std::string host;
@@ -730,8 +781,8 @@ struct PoolSession::Impl {
             if (!ok)
             {
                 std::lock_guard<std::mutex> lock(mu);
-                fee_user.clear();
-                fee_bps = 0;
+                fatal = "pool rejected the fee login";
+                cv.notify_all();
             }
             return;
         }
