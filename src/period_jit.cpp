@@ -85,7 +85,7 @@ void append_log(const std::string& line)
 std::string cache_path(uint64_t period, int major, int minor)
 {
     char name[96];
-    std::snprintf(name, sizeof(name), "build\\periods\\%llu-sm%d%d-v2.cubin",
+    std::snprintf(name, sizeof(name), "build\\periods\\%llu-sm%d%d-v3.cubin",
         static_cast<unsigned long long>(period), major, minor);
     return name;
 }
@@ -489,6 +489,8 @@ bool PeriodProgram::prepare(uint64_t period, const uint32_t target[8])
         return false;
     }
     result = cuModuleGetFunction(&impl_->function, impl_->module, "burn_kernel_period");
+    if (result == CUDA_SUCCESS)
+        cuFuncSetAttribute(impl_->function, CU_FUNC_ATTRIBUTE_PREFERRED_SHARED_MEMORY_CARVEOUT, 100);
     size_t bytes = 0;
     const CUresult global = cuModuleGetGlobal(&impl_->target_ptr, &bytes, impl_->module, "g_target");
     if (result != CUDA_SUCCESS || global != CUDA_SUCCESS || bytes < 32)

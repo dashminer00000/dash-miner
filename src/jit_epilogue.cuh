@@ -91,7 +91,7 @@ __device__ __forceinline__ void dash_hash(const uint32_t* __restrict__ dag, uint
     }
 }
 
-extern "C" __global__ void __launch_bounds__(256, 2) burn_kernel_period(const uint32_t* dag,
+extern "C" __global__ void __launch_bounds__(256, 4) burn_kernel_period(const uint32_t* dag,
     uint32_t num_items, uint32_t h0, uint32_t h1, uint32_t h2, uint32_t h3, uint32_t h4, uint32_t h5,
     uint32_t h6, uint32_t h7, uint64_t nonce_base, uint32_t iters, uint32_t* sink, uint32_t* final_out,
     uint32_t* mix_out, DashHit* hit)

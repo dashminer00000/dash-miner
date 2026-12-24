@@ -169,45 +169,50 @@ void emit_search_rounds(std::ostream& os, const RoundOps rounds[64], uint64_t bl
     os << "    const uint32_t* __restrict__ s_l1)\n{\n";
     os << "    const int lane = (int)(threadIdx.x & 15);\n";
     os << "    const uint64_t dag_magic = (~0ull / (uint64_t)num_items) + 1ull;\n";
+    os << "#pragma unroll 1\n";
+    os << "    for (int round_i = 0; round_i < 64; ++round_i)\n";
+    os << "    {\n";
 
     for (int r = 0; r < 64; ++r)
     {
         const int lane_pick = r & 15;
         const RoundOps& round = rounds[r];
-        os << "    {\n";
-        os << "        const uint32_t pick = __shfl_sync(0xffffffffu, m0, " << lane_pick << ", 16);\n";
-        os << "        const uint32_t item = dash_mod(pick, num_items, dag_magic);\n";
-        os << "        const uint32_t* row = dag + ((uint64_t)item << 6) + ((uint32_t)lane << 2);\n";
-        os << "        const uint4 got = ldcs_u4(row);\n";
-        os << "        const int src = (lane ^ " << lane_pick << ") & 15;\n";
-        os << "        uint32_t w0 = __shfl_sync(0xffffffffu, got.x, src, 16);\n";
-        os << "        uint32_t w1 = __shfl_sync(0xffffffffu, got.y, src, 16);\n";
-        os << "        uint32_t w2 = __shfl_sync(0xffffffffu, got.z, src, 16);\n";
-        os << "        uint32_t w3 = __shfl_sync(0xffffffffu, got.w, src, 16);\n";
+        os << "        if (round_i == " << r << ")\n";
+        os << "        {\n";
+        os << "            const uint32_t pick = __shfl_sync(0xffffffffu, m0, " << lane_pick << ", 16);\n";
+        os << "            const uint32_t item = dash_mod(pick, num_items, dag_magic);\n";
+        os << "            const uint32_t* row = dag + ((uint64_t)item << 6) + ((uint32_t)lane << 2);\n";
+        os << "            const uint4 got = ldcs_u4(row);\n";
 
         for (int i = 0; i < 18; ++i)
         {
             if (i < 11)
             {
                 const CacheOp& op = round.cache[i];
-                os << "        { uint32_t cdata = s_l1[m" << op.src << " & 4095u]; ";
+                os << "            { uint32_t cdata = s_l1[m" << op.src << " & 4095u]; ";
                 emit_merge(os, "m" + std::to_string(op.dst), "cdata", op.sel);
                 os << " }\n";
             }
             const MathOp& op = round.math[i];
-            os << "        { uint32_t sa = m" << op.src1 << "; uint32_t sb = m" << op.src2
+            os << "            { uint32_t sa = m" << op.src1 << "; uint32_t sb = m" << op.src2
                << "; uint32_t data = " << math_expr(op.sel1) << "; ";
             emit_merge(os, "m" + std::to_string(op.dst), "data", op.sel2);
             os << " }\n";
         }
+        os << "            const int src = (lane ^ " << lane_pick << ") & 15;\n";
+        os << "            uint32_t w0 = __shfl_sync(0xffffffffu, got.x, src, 16);\n";
+        os << "            uint32_t w1 = __shfl_sync(0xffffffffu, got.y, src, 16);\n";
+        os << "            uint32_t w2 = __shfl_sync(0xffffffffu, got.z, src, 16);\n";
+        os << "            uint32_t w3 = __shfl_sync(0xffffffffu, got.w, src, 16);\n";
         const char* words[4] = {"w0", "w1", "w2", "w3"};
         for (int i = 0; i < 4; ++i)
         {
-            os << "        { ";
+            os << "            { ";
             emit_merge(os, "m" + std::to_string(round.dag[i].dst), words[i], round.dag[i].sel);
             os << " }\n";
         }
-        os << "    }\n";
+        os << "        }\n";
     }
+    os << "    }\n";
     os << "}\n";
 }
