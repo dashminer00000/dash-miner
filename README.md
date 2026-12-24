@@ -28,7 +28,7 @@ If the pool rejects the fee login, the miner stops.
 
 ## Measured run
 
-On one RTX 5060, a pool session held about 20 MH/s across 8 minutes. Kernel time was about 365 ms and the GPU was about 79 C. The pool accepted 6 shares, with 0 rejected and 0 stale.
+On one RTX 5060 at a 150 W limit, the current kernel held about 21.2 MH/s across two minutes. Kernel time was about 370 ms and the GPU was about 78 C. The previous kernel on that card held about 19.5 MH/s for many hours, with 305 accepted shares, 0 rejected, and 2 stale.
 
 ## Third-party code
 

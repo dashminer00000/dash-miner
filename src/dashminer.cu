@@ -77,6 +77,13 @@ __device__ __forceinline__ uint4 ldcs_u4(const uint32_t* p)
     return v;
 }
 
+__device__ __forceinline__ uint32_t dash_mod(uint32_t n, uint32_t d, uint64_t magic)
+{
+    uint64_t hi;
+    asm volatile("mul.hi.u64 %0, %1, %2;" : "=l"(hi) : "l"((uint64_t)n), "l"(magic));
+    return n - (uint32_t)hi * d;
+}
+
 #include "search_rounds.cuh"
 
 __device__ void load16(const uint32_t* p, uint32_t o[16])
@@ -335,11 +342,12 @@ __device__ __noinline__ void dash_rounds_interp(uint32_t m[32], const uint32_t* 
     uint32_t num_items, const uint32_t* __restrict__ s_l1)
 {
     const int lane = (int)(threadIdx.x & 15);
+    const uint64_t dag_magic = (~0ull / (uint64_t)num_items) + 1ull;
     for (int r = 0; r < 64; ++r)
     {
         const int lane_pick = r & 15;
         const uint32_t pick = __shfl_sync(0xffffffffu, m[0], lane_pick, 16);
-        const uint32_t item = pick % num_items;
+        const uint32_t item = dash_mod(pick, num_items, dag_magic);
         const uint32_t* row = dag + ((uint64_t)item << 6) + ((uint32_t)lane << 2);
         const uint4 got = ldcs_u4(row);
         const int src = (lane ^ lane_pick) & 15;
@@ -1829,6 +1837,5 @@ int main(int argc, char** argv)
             "lap %d  block %d  rate %.2f MH/s  kernel %.0f ms  accepted %d  rejected %d  stale %d", lap, block,
             instant, used, accepted, rejected, stale);
         live_line(live);
-        Sleep(10);
     }
 }

@@ -85,7 +85,7 @@ void append_log(const std::string& line)
 std::string cache_path(uint64_t period, int major, int minor)
 {
     char name[96];
-    std::snprintf(name, sizeof(name), "build\\periods\\%llu-sm%d%d-v1.cubin",
+    std::snprintf(name, sizeof(name), "build\\periods\\%llu-sm%d%d-v2.cubin",
         static_cast<unsigned long long>(period), major, minor);
     return name;
 }
